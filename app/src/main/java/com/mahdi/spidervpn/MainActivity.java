@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         if (resultCode == RESULT_OK && config != null) {
             startVpnService(config);
         } else {
-            setNativeStatus("disconnected", "VPN permission was not granted");
+            setNativeStatus("error", "VPN permission was not granted");
         }
     }
 
