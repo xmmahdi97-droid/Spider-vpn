@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private class SpiderBridge {
+    public class SpiderBridge {
         @JavascriptInterface
         public void connect(String shareLink) {
             runOnUiThread(() -> requestVpnPermission(shareLink));
