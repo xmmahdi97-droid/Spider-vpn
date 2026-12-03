@@ -95,8 +95,8 @@ const flag=c=>c.country?c.country.flag:'🌐';
 
 function renderHome(){
  const c=cur(),st=S.state;
- $('#statusText').textContent=st==='connecting'?t('conn'):t('disc');
- $('#statusSub').textContent=st==='connecting'?'':(c?t('tapGo'):t('tapNo'));
+ $('#statusText').textContent=st==='connecting'?t('conn'):(st==='connected'?(S.set.lang==='fa'?'متصل':'Connected'):t('disc'));
+ $('#statusSub').textContent=st==='connecting'?'':(st==='connected'?(S.set.lang==='fa'?'برای قطع اتصال لمس کنید':'Tap to disconnect'):(c?t('tapGo'):t('tapNo')));
  $('#orb').className='orb '+st;
  $('#selCard').innerHTML=c
  ?`<span class="fl">${flag(c)}</span><div><b>${esc(c.name)}</b><small>${c.proto.toUpperCase()} · ${esc(c.host)}</small></div><span class="tag">${S.demo[c.id]?S.demo[c.id]+' ms (demo)':'—'}</span>`
@@ -106,15 +106,37 @@ function renderHome(){
 
 $('#orb').addEventListener('click',()=>{
  if(S.state==='connecting')return;
- if(!cur()){toast(t('tapNo'));go('configs');return}
+ if(S.state==='connected'){
+  if(window.SpiderNative&&typeof window.SpiderNative.disconnect==='function'){
+   window.SpiderNative.disconnect();
+   S.state='disconnected';renderHome();
+  }
+  return;
+ }
+ const c=cur();
+ if(!c){toast(t('tapNo'));go('configs');return}
+ if(!window.SpiderNative||typeof window.SpiderNative.connect!=='function'){
+  toast(t('noEngine'));return;
+ }
  S.state='connecting';renderHome();
- setTimeout(()=>{
-  const ok=window.SpiderNative&&typeof window.SpiderNative.isConnected==='function'&&window.SpiderNative.isConnected();
-  S.state=ok?'connected':'disconnected';
-  if(!ok)toast(t('noEngine'));
-  renderHome();
- },1800);
+ window.SpiderNative.connect(c.link);
 });
+
+let lastNativeError='';
+function syncNativeStatus(){
+ if(!window.SpiderNative||typeof window.SpiderNative.getStatus!=='function')return;
+ const nativeState=window.SpiderNative.getStatus();
+ if(nativeState==='error'){
+  const message=window.SpiderNative.getError?window.SpiderNative.getError():'';
+  S.state='disconnected';
+  if(message&&message!==lastNativeError){toast(message);lastNativeError=message}
+ }else if(['connected','connecting','disconnected'].includes(nativeState)){
+  S.state=nativeState;
+  if(nativeState!=='error')lastNativeError='';
+ }
+ renderHome();
+}
+setInterval(syncNativeStatus,1000);
 
 function serverRow(c){
  const fav=S.favs.includes(c.id),p=S.demo[c.id];
